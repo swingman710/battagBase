@@ -1,0 +1,3 @@
+import {actorFromHeaders,authorizedWorkspace,accessError} from '../../../lib/access';
+import {checkedTurnover} from '../../../lib/turnover-server';
+export async function GET(req:Request){try{const actor=await actorFromHeaders(req.headers),{rows,view,allowed}=await authorizedWorkspace(actor),id=new URL(req.url).searchParams.get('projectId'),project=view.projects.find(p=>p.id===id);if(!id||!allowed.has(id)||!project)throw Error('ACCESS: Select an available project.');return Response.json(await checkedTurnover(project,rows,view),{headers:{'Cache-Control':'private, no-store'}});}catch(e){return accessError(e);}}

@@ -1,0 +1,4 @@
+import {savedReport} from '../../../lib/saved-report';
+import {reportEnvelope,reportFilename,reportPdf} from '../../../lib/report-export';
+// Access is protected by the same private Sites dispatch policy as /api/data.
+export async function GET(req:Request){try{const p=new URL(req.url).searchParams,r=await savedReport(p.get('id')||''),format=p.get('format')||'pdf';if(!['pdf','json'].includes(format))return Response.json({error:'Choose PDF or JSON.'},{status:400});const body=format==='pdf'?new Uint8Array(await reportPdf(r)):JSON.stringify(reportEnvelope(r),null,2);return new Response(body,{headers:{'Content-Type':format==='pdf'?'application/pdf':'application/json; charset=utf-8','Content-Disposition':`attachment; filename="${reportFilename(r)}.${format}"`,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});}catch(e){return Response.json({error:e instanceof Error?e.message:'Export failed.'},{status:400,headers:{'Cache-Control':'no-store'}});}}
