@@ -1,0 +1,8 @@
+import fs from 'node:fs';
+import {createHash} from 'node:crypto';
+import {zipSync,strToU8} from 'fflate';
+const paths=['integrations/sharepoint-archive-bridge.mjs','integrations/sharepoint-archive-client.mjs','integrations/company-file-bridge.mjs','integrations/README-SHAREPOINT.md','scripts/check-sharepoint-adapter.mjs','IT-HANDOFF.md','public/BEI-FIELD-PILOT.md','public/BEI-PRODUCT-ROADMAP.md'];
+const files=Object.fromEntries(paths.map(path=>[path,new Uint8Array(fs.readFileSync(path))]));
+files['README.txt']=strToU8('BEI QA/QC IT deployment reference bundle\n\nRead integrations/README-SHAREPOINT.md first. The adapters use Node built-ins only. From this extracted root, run: node scripts/check-sharepoint-adapter.mjs\nThat test uses a fake transport, not a Microsoft tenant. Configure secrets only in the company secret manager/environment. Never paste them into browser code. Live tenant grants, hosting, monitoring, actual delivery and restore acceptance remain IT work.\n\nNo credentials, project records, photos or tenant IDs are included.\n');
+files['bundle-manifest.json']=strToU8(JSON.stringify({format:'BEI-IT-REFERENCE-BUNDLE-1',builtAt:new Date().toISOString(),liveMicrosoftConnection:false,files:Object.fromEntries(Object.entries(files).map(([path,bytes])=>[path,{bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')}]))},null,2));
+fs.mkdirSync('public/integrations',{recursive:true});fs.writeFileSync('public/integrations/BEI-IT-Deployment-Bundle.zip',zipSync(files,{level:6}));console.log('Packaged explicit reference files and checksums; no credentials or production data.');

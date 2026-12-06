@@ -1,0 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+import ts from 'typescript';
+const cache=new Map(),url=code=>'data:text/javascript;base64,'+Buffer.from(code).toString('base64');
+export function loadModule(file){file=path.resolve(file);if(cache.has(file))return cache.get(file);let code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;code=code.replace(/(^\s*(?:import|export)\s+(?:[^\n;]*?\sfrom\s*)?)(['"])([^'"]+)\2/gm,(_,prefix,q,ref)=>{let target;if(ref==='cloudflare:workers')target=url('export const env=globalThis.__qualityTestEnv;');else if(ref==='next/headers')target=url('export const headers=async()=>globalThis.__qualityTestHeaders||new Headers();');else if(ref==='next/navigation')target=url('export const redirect=()=>{throw Error("Redirect");};');else if(ref.startsWith('.')){const p=path.resolve(path.dirname(file),ref);const resolved=[p,p+'.ts',p+'.tsx',path.join(p,'index.ts'),path.join(p,'index.tsx')].find(f=>fs.existsSync(f)&&fs.statSync(f).isFile());if(!resolved)throw Error('Missing test module '+ref);target=loadModule(resolved);}else target=import.meta.resolve(ref);return prefix+JSON.stringify(target);});const target=url(code);cache.set(file,target);return target;}
